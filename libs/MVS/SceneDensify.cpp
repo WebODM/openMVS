@@ -33,6 +33,7 @@
 #include "Scene.h"
 #include "SceneDensify.h"
 #include "PatchMatchCUDA.h"
+#include "PatchMatchMetal.h"
 // MRF: view selection
 #include "../Math/TRWS/MRFEnergy.h"
 
@@ -621,6 +622,12 @@ bool DepthMapsData::EstimateDepthMap(IIndex idxImage, int nGeometricIter)
 		return true;
 	}
 	#endif // _USE_CUDA
+	#ifdef _USE_METAL
+	if (pmMetal) {
+		pmMetal->EstimateDepthMap(arrDepthData[idxImage]);
+		return true;
+	}
+	#endif // _USE_METAL
 
 	TD_TIMER_STARTD();
 
@@ -1830,6 +1837,16 @@ bool Scene::ComputeDepthMaps(DenseDepthMapData& data)
 			data.depthMaps.pmCUDA->Init(false);
 	}
 	#endif // _USE_CUDA
+	#ifdef _USE_METAL
+	if (METAL::desiredDeviceID >= -1 && data.nFusionMode >= 0) {
+		data.depthMaps.pmMetal = new METAL::PatchMatch();
+		if (!data.depthMaps.pmMetal->IsValid()) {
+			VERBOSE("warning: Metal device not available, using CPU");
+			data.depthMaps.pmMetal.Release();
+		} else
+			data.depthMaps.pmMetal->Init(false);
+	}
+	#endif // _USE_METAL
 
 	// initialize the queue of images to be processed
 	const int nOptimize(OPTDENSE::nOptimize);
@@ -1865,6 +1882,12 @@ bool Scene::ComputeDepthMaps(DenseDepthMapData& data)
 			data.depthMaps.pmCUDA->Init(true);
 		}
 		#endif // _USE_CUDA
+		#ifdef _USE_METAL
+		if (data.depthMaps.pmMetal && OPTDENSE::nEstimationGeometricIters) {
+			data.depthMaps.pmMetal->Release();
+			data.depthMaps.pmMetal->Init(true);
+		}
+		#endif // _USE_METAL
 		while (++data.nEstimationGeometricIter < (int)OPTDENSE::nEstimationGeometricIters) {
 			// initialize the queue of images to be geometric processed
 			if (data.nEstimationGeometricIter+1 == (int)OPTDENSE::nEstimationGeometricIters)

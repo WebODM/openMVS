@@ -26,6 +26,7 @@ SET(OpenMVS_USE_FAST_FLOAT2INT ON CACHE BOOL "Use an optimized code to convert r
 SET(OpenMVS_USE_FAST_INVSQRT OFF CACHE BOOL "Use an optimized code to compute the inverse square root (slower in fact on modern compilers)")
 SET(OpenMVS_USE_FAST_CBRT ON CACHE BOOL "Use an optimized code to compute the cubic root")
 SET(OpenMVS_MAX_CUDA_COMPATIBILITY OFF CACHE BOOL "Build for maximum CUDA device compatibility")
+SET(OpenMVS_USE_METAL ON CACHE BOOL "Enable Metal compute backend (macOS only)")
 SET(OpenMVS_ENABLE_TESTS ON CACHE BOOL "Enable test code")
 
 # Load automatically VCPKG toolchain if available
@@ -160,6 +161,14 @@ if(OpenMVS_USE_CUDA)
 	endif()
 else()
 	SET(CUDA_CUDA_LIBRARY "")
+endif()
+
+if(APPLE AND OpenMVS_USE_METAL AND NOT _USE_CUDA)
+	ENABLE_LANGUAGE(OBJCXX)
+	SET(CMAKE_OBJCXX_STANDARD 17)
+	SET(CMAKE_OBJCXX_STANDARD_REQUIRED ON)
+	SET(_USE_METAL TRUE)
+	MESSAGE(STATUS "Metal compute backend enabled")
 endif()
 
 if(OpenMVS_USE_BREAKPAD)

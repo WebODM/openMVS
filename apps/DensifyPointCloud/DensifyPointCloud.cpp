@@ -31,6 +31,7 @@
 
 #include "../../libs/MVS/Common.h"
 #include "../../libs/MVS/Scene.h"
+#include "../../libs/MVS/PatchMatchMetal.h"
 #include <boost/program_options.hpp>
 
 using namespace MVS;
@@ -102,13 +103,15 @@ bool Initialize(size_t argc, LPCTSTR* argv)
 		#endif
 		#ifdef _USE_CUDA
 		("cuda-device", boost::program_options::value(&CUDA::desiredDeviceID)->default_value(-1), "CUDA device number to be used for depth-map estimation (-2 - CPU processing, -1 - best GPU, >=0 - device index)")
+		#elif defined(_USE_METAL)
+		("cuda-device", boost::program_options::value(&MVS::METAL::desiredDeviceID)->default_value(-1), "GPU device to be used for depth-map estimation (-2 - CPU processing, -1 - Metal GPU)")
 		#else
 		("cuda-device", boost::program_options::value(&OPT::mockCudaDevice)->default_value(-1), "Just a placeholder (not a CUDA build)")
 		#endif
 		;
 
 	// group of options allowed both on command line and in config file
-	#ifdef _USE_CUDA
+	#if defined(_USE_CUDA) || defined(_USE_METAL)
 	const unsigned nNumViewsDefault(8);
 	const unsigned numIters(4);
 	#else
